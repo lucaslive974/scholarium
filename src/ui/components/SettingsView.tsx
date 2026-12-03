@@ -15,7 +15,10 @@ export function SettingsView() {
 
   return (
     <div className="app-page-shell">
-      <SettingsHeader onBack={navigation.closeSettings} />
+      <SettingsHeader
+        onBack={navigation.goBack}
+        backLabel={navigation.previousView === 'reader' ? 'Reader' : 'Library'}
+      />
 
       <main className="flex-1 mx-auto w-full max-w-3xl px-6 py-8 flex flex-col gap-6">
         <SettingsAppearanceSection theme={theme} onSetTheme={setTheme} />

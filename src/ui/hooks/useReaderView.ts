@@ -83,7 +83,7 @@ export function useReaderView(options?: UseReaderViewOptions): UseReaderViewRetu
       if (options?.onClose) {
         options.onClose();
       } else {
-        navigation.closeReader();
+        navigation.goBack();
       }
     }
   }, [closeAllOverlays, navigation, persistCurrentProgress, options?.onClose]);

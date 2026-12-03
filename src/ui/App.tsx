@@ -5,21 +5,23 @@ import { LibraryView } from './components/LibraryView';
 import { ReaderView } from './components/ReaderView';
 import { SettingsView } from './components/SettingsView';
 import { useAppStartup } from './hooks/useAppStartup';
+import { useNavigationControls } from './hooks/useNavigationControls';
 import { useSystemHandler } from './hooks/useSystemHandler';
 import { NavigationProvider, useNavigation } from './providers/NavigationContext';
 import { ServiceContainerProvider } from './providers/ServiceContainerContext';
 import { ThemeProvider, useTheme } from './providers/ThemeContext';
 
 function AppRouter() {
-  const { currentView, selectedBook, openReader, closeReader } = useNavigation();
+  const { currentView, selectedBook, openReader, goBack } = useNavigation();
   useSystemHandler({ onOpenBook: openReader });
+  useNavigationControls();
 
   return (
     <>
       <Activity mode={currentView === 'library' ? 'visible' : 'hidden'}>
         <LibraryView />
       </Activity>
-      {currentView === 'reader' && <ReaderView book={selectedBook} onClose={closeReader} />}
+      {currentView === 'reader' && <ReaderView book={selectedBook} onClose={goBack} />}
       {currentView === 'settings' && <SettingsView />}
     </>
   );

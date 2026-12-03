@@ -1,3 +1,4 @@
+import { useBackHandler } from '@hooks/useBackHandler';
 import type { ReactNode } from 'react';
 import { IconButton } from './IconButton';
 import { CloseIcon } from './icons';
@@ -21,6 +22,8 @@ export function Modal({
   footer,
   maxWidth = 'max-w-4xl',
 }: ModalProps) {
+  useBackHandler(isOpen, onClose);
+
   if (!isOpen) {
     return null;
   }

@@ -1,3 +1,4 @@
+import { useBackHandler } from '@hooks/useBackHandler';
 import { type HTMLAttributes, type ReactNode, useEffect, useRef } from 'react';
 
 export interface PopoverProps extends HTMLAttributes<HTMLDivElement> {
@@ -21,6 +22,8 @@ export function Popover({
   ...rest
 }: PopoverProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
+
+  useBackHandler(Boolean(onClose), onClose);
 
   useEffect(() => {
     if (!onClose) return;

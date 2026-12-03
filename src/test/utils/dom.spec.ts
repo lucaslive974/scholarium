@@ -9,6 +9,7 @@ import {
   hasResizeObserver,
   hasWindow,
   isBrowser,
+  isEditableTarget,
   safeRequestAnimationFrame,
   safeScrollBy,
   safeScrollTo,
@@ -287,6 +288,19 @@ describe('DOM utility helpers', () => {
   describe('useIsomorphicLayoutEffect', () => {
     it('is defined as a hook function', () => {
       expect(typeof useIsomorphicLayoutEffect).toBe('function');
+    });
+  });
+
+  describe('isEditableTarget', () => {
+    it('detects form controls and contentEditable elements while ignoring non-editable targets', () => {
+      expect(isEditableTarget(null)).toBe(false);
+      expect(isEditableTarget({ tagName: 'DIV' } as unknown as EventTarget)).toBe(false);
+      expect(isEditableTarget({ tagName: 'input' } as unknown as EventTarget)).toBe(true);
+      expect(isEditableTarget({ tagName: 'TEXTAREA' } as unknown as EventTarget)).toBe(true);
+      expect(isEditableTarget({ tagName: 'SELECT' } as unknown as EventTarget)).toBe(true);
+      expect(
+        isEditableTarget({ tagName: 'DIV', isContentEditable: true } as unknown as EventTarget)
+      ).toBe(true);
     });
   });
 });

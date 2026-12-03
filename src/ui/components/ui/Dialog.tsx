@@ -1,3 +1,4 @@
+import { useBackHandler } from '@hooks/useBackHandler';
 import { type ReactNode, useEffect, useRef } from 'react';
 import { IconButton } from './IconButton';
 import { CloseIcon } from './icons';
@@ -22,6 +23,8 @@ export function Dialog({
   maxWidth = 'max-w-md',
 }: DialogProps) {
   const contentRef = useRef<HTMLDivElement>(null);
+
+  useBackHandler(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;
