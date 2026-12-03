@@ -1,3 +1,4 @@
+import { useAppLifecycleFlush } from '@hooks/useAppLifecycleFlush';
 import { useNavigation } from '@providers/NavigationContext';
 import { useServiceContainer } from '@providers/ServiceContainerContext';
 import { useLibraryStore } from '@stores/useLibraryStore';
@@ -63,6 +64,8 @@ export function useReaderView(options?: UseReaderViewOptions): UseReaderViewRetu
     }
     await saveProgress(doc.bookHash, currentPage, totalPages, pageOffsetRatio);
   }, [saveProgress]);
+
+  useAppLifecycleFlush(persistCurrentProgress);
 
   const persistRef = useRef(persistCurrentProgress);
   persistRef.current = persistCurrentProgress;

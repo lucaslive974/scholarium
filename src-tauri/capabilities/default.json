@@ -3,5 +3,11 @@
   "identifier": "default",
   "description": "Default permissions for Scholarium Active Study Reader",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:default", "fs:default", "opener:default"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-close",
+    "dialog:default",
+    "fs:default",
+    "opener:default"
+  ]
 }
