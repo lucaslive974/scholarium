@@ -1,3 +1,4 @@
+import { useBackHandler } from '@hooks/useBackHandler';
 import { memo } from 'react';
 import { Card } from './Card';
 
@@ -11,11 +12,15 @@ export interface BlockingModalProps {
  * Full-screen blocking modal for long-running operations where user interaction
  * must be prevented until completion (e.g., backup creation or restore).
  */
+const consumeBackAction = () => true;
+
 export const BlockingModal = memo(function BlockingModal({
   isOpen,
   title,
   message,
 }: BlockingModalProps) {
+  useBackHandler(isOpen, consumeBackAction);
+
   if (!isOpen) {
     return null;
   }

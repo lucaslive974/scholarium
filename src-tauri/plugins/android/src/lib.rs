@@ -18,6 +18,13 @@ struct SetSystemBarsPayload {
     is_dark: bool,
 }
 
+#[cfg(target_os = "android")]
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SetBackNavigationEnabledPayload {
+    enabled: bool,
+}
+
 #[tauri::command]
 fn set_system_bars<R: Runtime>(app: tauri::AppHandle<R>, is_dark: bool) -> Result<(), String> {
     #[cfg(target_os = "android")]
@@ -35,9 +42,35 @@ fn set_system_bars<R: Runtime>(app: tauri::AppHandle<R>, is_dark: bool) -> Resul
     Ok(())
 }
 
+#[tauri::command]
+fn set_back_navigation_enabled<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    enabled: bool,
+) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        if let Some(handle) = app.try_state::<AndroidPlatformHandle<R>>() {
+            handle
+                .0
+                .run_mobile_plugin::<()>(
+                    "setBackNavigationEnabled",
+                    SetBackNavigationEnabledPayload { enabled },
+                )
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    #[cfg(not(target_os = "android"))]
+    let _ = (app, enabled);
+
+    Ok(())
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     Builder::new("scholarium-android")
-        .invoke_handler(tauri::generate_handler![set_system_bars])
+        .invoke_handler(tauri::generate_handler![
+            set_system_bars,
+            set_back_navigation_enabled
+        ])
         .setup(|app, api| {
             #[cfg(target_os = "android")]
             {

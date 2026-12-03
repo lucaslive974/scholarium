@@ -1,3 +1,4 @@
+import { useBackHandler } from '@hooks/useBackHandler';
 import { getViewportHeight, getViewportWidth } from '@utils/dom';
 import { type HTMLAttributes, type ReactNode, useEffect, useRef, useState } from 'react';
 
@@ -22,6 +23,8 @@ export function DropdownMenu({
 }: DropdownMenuProps) {
   const menuRef = useRef<HTMLDivElement>(null);
   const [adjustedPos, setAdjustedPos] = useState<{ x: number; y: number }>({ x, y });
+
+  useBackHandler(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;
