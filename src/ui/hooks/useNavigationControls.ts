@@ -10,46 +10,73 @@ import { filter, fromEvent, map, merge } from 'rxjs';
 
 export interface NavigationControlDependencies {
   readonly goBack: () => boolean;
+  readonly goForward?: () => boolean;
 }
 
-function isBackKeyEvent(event: KeyboardEvent): boolean {
-  if (event.key === 'BrowserBack') {
-    return true;
-  }
+type NavigationDirection = 'back' | 'forward';
+
+interface NavigationTrigger {
+  readonly direction: NavigationDirection;
+  readonly event: KeyboardEvent | MouseEvent | null;
+}
+
+function isPlainAltShortcut(event: KeyboardEvent): boolean {
   return (
     event.altKey &&
     !event.ctrlKey &&
     !event.metaKey &&
     !event.shiftKey &&
-    event.key === 'ArrowLeft' &&
     !isEditableTarget(event.target)
   );
 }
 
+function resolveKeyDirection(event: KeyboardEvent): NavigationDirection | null {
+  if (event.key === 'BrowserBack' || (event.key === 'ArrowLeft' && isPlainAltShortcut(event))) {
+    return 'back';
+  }
+  if (event.key === 'BrowserForward' || (event.key === 'ArrowRight' && isPlainAltShortcut(event))) {
+    return 'forward';
+  }
+  return null;
+}
+
 /**
- * Attaches global navigation back listeners via RxJS streams:
+ * Attaches global navigation back/forward listeners via RxJS streams:
  * - Android hardware/gesture back event dispatched by ScholariumPlatformPlugin (`scholarium:android-back`)
- * - Keyboard `BrowserBack` and `Alt + ArrowLeft` (outside editable fields)
- * - Mouse side Back button (`mouseup` button 3)
+ * - Keyboard `BrowserBack`/`BrowserForward` and `Alt + ArrowLeft`/`ArrowRight` (outside editable fields)
+ * - Mouse side Back (`button === 3`) and Forward (`button === 4`) buttons
  */
 export function setupNavigationControlListeners(deps: NavigationControlDependencies): () => void {
   if (!isBrowser()) {
     return () => {};
   }
 
-  const androidBack$ = fromEvent(window, ANDROID_BACK_EVENT).pipe(map(() => null));
-
-  const keyBack$ = fromEvent<KeyboardEvent>(window, 'keydown').pipe(
-    filter((event) => !event.defaultPrevented && isBackKeyEvent(event))
+  const androidBack$ = fromEvent(window, ANDROID_BACK_EVENT).pipe(
+    map((): NavigationTrigger => ({ direction: 'back', event: null }))
   );
 
-  const mouseBack$ = fromEvent<MouseEvent>(window, 'mouseup').pipe(
-    filter((event) => event.button === 3)
+  const keyNav$ = fromEvent<KeyboardEvent>(window, 'keydown').pipe(
+    filter((event) => !event.defaultPrevented),
+    map((event): NavigationTrigger | null => {
+      const direction = resolveKeyDirection(event);
+      return direction ? { direction, event } : null;
+    }),
+    filter((trigger): trigger is NavigationTrigger => trigger !== null)
   );
 
-  const subscription = merge(androidBack$, keyBack$, mouseBack$).subscribe((preventableEvent) => {
-    if (deps.goBack()) {
-      preventableEvent?.preventDefault();
+  const mouseNav$ = fromEvent<MouseEvent>(window, 'mouseup').pipe(
+    map((event): NavigationTrigger | null => {
+      if (event.button === 3) return { direction: 'back', event };
+      if (event.button === 4) return { direction: 'forward', event };
+      return null;
+    }),
+    filter((trigger): trigger is NavigationTrigger => trigger !== null)
+  );
+
+  const subscription = merge(androidBack$, keyNav$, mouseNav$).subscribe(({ direction, event }) => {
+    const handled = direction === 'back' ? deps.goBack() : Boolean(deps.goForward?.());
+    if (handled) {
+      event?.preventDefault();
     }
   });
 
@@ -59,16 +86,16 @@ export function setupNavigationControlListeners(deps: NavigationControlDependenc
 }
 
 /**
- * Synchronizes Android native back interception state with `canGoBack` and registers global back listeners.
+ * Synchronizes Android native back interception state with `canGoBack` and registers global navigation listeners.
  */
 export function useNavigationControls(): void {
-  const { canGoBack, goBack } = useNavigation();
+  const { canGoBack, goBack, goForward } = useNavigation();
 
   useEffect(() => {
     void syncMobileBackNavigation(canGoBack);
   }, [canGoBack]);
 
   useEffect(() => {
-    return setupNavigationControlListeners({ goBack });
-  }, [goBack]);
+    return setupNavigationControlListeners({ goBack, goForward });
+  }, [goBack, goForward]);
 }

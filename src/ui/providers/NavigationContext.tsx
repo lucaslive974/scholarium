@@ -1,29 +1,26 @@
+import { type BackHandler, NavigationHistory } from '@core/utils/navigationHistory';
 import type { BookMetadata } from '@domain/BookMetadata';
-import { useStack } from '@hooks/useStack';
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+
+export type { BackHandler } from '@core/utils/navigationHistory';
 
 export type AppViewMode = 'library' | 'reader' | 'settings';
 export type LibraryTabId = 'recents' | 'all' | 'highlights' | 'lists';
-
-/**
- * Overlay/modal back interceptor.
- * Returning `false` explicitly passes the back event down to lower handlers or the view stack.
- * Returning `true` or `void` marks the back event as consumed.
- */
-export type BackHandler = (() => boolean) | (() => void);
-
-/**
- * Executes registered back handlers in LIFO order, short-circuiting on the first handler
- * that consumes the back action (returns `true` or `void`).
- */
-export function runBackHandlers(handlers: readonly BackHandler[]): boolean {
-  return [...handlers].reverse().some((handler) => handler() !== false);
-}
 
 export interface NavigationContextValue {
   readonly currentView: AppViewMode;
   readonly previousView: AppViewMode | null;
   readonly canGoBack: boolean;
+  readonly canGoForward: boolean;
   readonly libraryTab: LibraryTabId;
   readonly selectedBook: BookMetadata | null;
   setCurrentView(view: AppViewMode): void;
@@ -31,6 +28,7 @@ export interface NavigationContextValue {
   openReader(book?: BookMetadata): void;
   openSettings(): void;
   goBack(): boolean;
+  goForward(): boolean;
   registerBackHandler(handler: BackHandler): () => void;
 }
 
@@ -42,28 +40,40 @@ export interface NavigationProviderProps {
   readonly initialLibraryTab?: LibraryTabId;
 }
 
+function useNavigationHistory(initialView: AppViewMode): NavigationHistory<AppViewMode> {
+  const historyRef = useRef<NavigationHistory<AppViewMode> | null>(null);
+  if (!historyRef.current) {
+    // 'library' always stays at the bottom of the back stack (size === 1 means root -> exit on mobile)
+    const initialStack: readonly AppViewMode[] =
+      initialView === 'library' ? ['library'] : ['library', initialView];
+    historyRef.current = new NavigationHistory<AppViewMode>(initialStack);
+  }
+  const history = historyRef.current;
+
+  useSyncExternalStore(
+    history.subscribe,
+    () => history.version,
+    () => history.version
+  );
+
+  return history;
+}
+
 export function NavigationProvider({
   children,
   initialView = 'library',
   initialLibraryTab = 'recents',
 }: NavigationProviderProps) {
-  // 'library' always stays at the bottom of the stack (size === 1 means root -> exit on mobile)
-  const viewStack = useStack<AppViewMode>(
-    initialView === 'library' ? ['library'] : ['library', initialView]
-  );
-  const backHandlers = useStack<BackHandler>();
+  const history = useNavigationHistory(initialView);
 
   const [libraryTab, setLibraryTab] = useState<LibraryTabId>(initialLibraryTab);
   const [selectedBook, setSelectedBook] = useState<BookMetadata | null>(null);
 
   const setCurrentView = useCallback(
     (view: AppViewMode) => {
-      if (viewStack.peek() === view) {
-        return;
-      }
-      viewStack.push(view);
+      history.push(view);
     },
-    [viewStack]
+    [history]
   );
 
   const openReader = useCallback(
@@ -71,47 +81,34 @@ export function NavigationProvider({
       if (book) {
         setSelectedBook(book);
       }
-      setCurrentView('reader');
+      history.push('reader');
     },
-    [setCurrentView]
+    [history]
   );
 
   const openSettings = useCallback(() => {
-    setCurrentView('settings');
-  }, [setCurrentView]);
+    history.push('settings');
+  }, [history]);
 
-  const goBack = useCallback((): boolean => {
-    if (runBackHandlers(backHandlers.items)) {
-      return true;
-    }
-
-    if (viewStack.size <= 1) {
-      return false;
-    }
-
-    viewStack.pop();
-    return true;
-  }, [backHandlers, viewStack]);
+  const goBack = useCallback((): boolean => history.goBack(), [history]);
+  const goForward = useCallback((): boolean => history.goForward(), [history]);
 
   const registerBackHandler = useCallback(
-    (handler: BackHandler): (() => void) => {
-      backHandlers.push(handler);
-      return () => {
-        backHandlers.remove(handler);
-      };
-    },
-    [backHandlers]
+    (handler: BackHandler): (() => void) => history.registerBackHandler(handler),
+    [history]
   );
 
-  const currentView = viewStack.peek() ?? 'library';
-  const previousView = viewStack.previous() ?? null;
-  const canGoBack = viewStack.size > 1 || !backHandlers.isEmpty;
+  const currentView = history.current ?? 'library';
+  const previousView = history.previous ?? null;
+  const canGoBack = history.canGoBack;
+  const canGoForward = history.canGoForward;
 
   const value = useMemo<NavigationContextValue>(
     () => ({
       currentView,
       previousView,
       canGoBack,
+      canGoForward,
       libraryTab,
       selectedBook,
       setCurrentView,
@@ -119,18 +116,21 @@ export function NavigationProvider({
       openReader,
       openSettings,
       goBack,
+      goForward,
       registerBackHandler,
     }),
     [
       currentView,
       previousView,
       canGoBack,
+      canGoForward,
       libraryTab,
       selectedBook,
       setCurrentView,
       openReader,
       openSettings,
       goBack,
+      goForward,
       registerBackHandler,
     ]
   );

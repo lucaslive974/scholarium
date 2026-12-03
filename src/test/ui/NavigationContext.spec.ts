@@ -91,12 +91,16 @@ describe('NavigationContext & useNavigation', () => {
     expect(nav.goBack()).toBe(true);
     expect(nav.goBack()).toBe(false);
 
-    // navigating to library preserves history
-    nav.openReader(dummyBook);
-    nav.openSettings();
+    // library -> reader -> settings via goForward
+    expect(nav.goForward()).toBe(true);
+    expect(nav.goForward()).toBe(true);
+    expect(nav.goForward()).toBe(false);
+
+    // navigating to library preserves history and clears forward stack
     expect(nav.goBack()).toBe(true); // settings -> reader
     expect(nav.goBack()).toBe(true); // reader -> library
     nav.setCurrentView('settings');
+    expect(nav.goForward()).toBe(false);
     nav.setCurrentView('library');
     nav.setCurrentView('library'); // duplicate ignored
     expect(nav.goBack()).toBe(true); // library -> settings
