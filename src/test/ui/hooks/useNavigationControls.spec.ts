@@ -9,8 +9,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
 describe('useNavigationControls / setupNavigationControlListeners', () => {
-  it('wires android back event, keyboard shortcuts, and mouse back button', () => {
+  it('wires android back event, keyboard back/forward shortcuts, and mouse back/forward buttons', () => {
     const goBack = vi.fn(() => true);
+    const goForward = vi.fn(() => true);
     const listeners = new Map<string, EventListener>();
 
     const originalWindow = globalThis.window;
@@ -27,7 +28,7 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
     globalThis.document = {} as unknown as Document;
 
     try {
-      const cleanup = setupNavigationControlListeners({ goBack });
+      const cleanup = setupNavigationControlListeners({ goBack, goForward });
 
       expect(listeners.has(ANDROID_BACK_EVENT)).toBe(true);
       expect(listeners.has('keydown')).toBe(true);
@@ -38,7 +39,7 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
       listeners.get(ANDROID_BACK_EVENT)?.(androidEvent);
       expect(goBack).toHaveBeenCalledTimes(1);
 
-      // 2. BrowserBack key
+      // 2. BrowserBack and BrowserForward keys
       const browserBackEvent = {
         key: 'BrowserBack',
         altKey: false,
@@ -50,7 +51,18 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
       expect(goBack).toHaveBeenCalledTimes(2);
       expect(browserBackEvent.preventDefault).toHaveBeenCalledOnce();
 
-      // 3. Alt + ArrowLeft outside editable fields
+      const browserForwardEvent = {
+        key: 'BrowserForward',
+        altKey: false,
+        defaultPrevented: false,
+        target: null,
+        preventDefault: vi.fn(),
+      } as unknown as KeyboardEvent;
+      listeners.get('keydown')?.(browserForwardEvent);
+      expect(goForward).toHaveBeenCalledTimes(1);
+      expect(browserForwardEvent.preventDefault).toHaveBeenCalledOnce();
+
+      // 3. Alt + ArrowLeft and Alt + ArrowRight outside editable fields
       const altLeftEvent = {
         key: 'ArrowLeft',
         altKey: true,
@@ -65,7 +77,21 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
       expect(goBack).toHaveBeenCalledTimes(3);
       expect(altLeftEvent.preventDefault).toHaveBeenCalledOnce();
 
-      // 4. Alt + ArrowLeft ignored inside INPUT / TEXTAREA / contentEditable
+      const altRightEvent = {
+        key: 'ArrowRight',
+        altKey: true,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey: false,
+        defaultPrevented: false,
+        target: { tagName: 'DIV', isContentEditable: false },
+        preventDefault: vi.fn(),
+      } as unknown as KeyboardEvent;
+      listeners.get('keydown')?.(altRightEvent);
+      expect(goForward).toHaveBeenCalledTimes(2);
+      expect(altRightEvent.preventDefault).toHaveBeenCalledOnce();
+
+      // 4. Alt + ArrowLeft / ArrowRight ignored inside INPUT / contentEditable
       const inputEvent = {
         key: 'ArrowLeft',
         altKey: true,
@@ -77,16 +103,16 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
       expect(goBack).toHaveBeenCalledTimes(3);
 
       const editableEvent = {
-        key: 'ArrowLeft',
+        key: 'ArrowRight',
         altKey: true,
         defaultPrevented: false,
         target: { tagName: 'DIV', isContentEditable: true },
         preventDefault: vi.fn(),
       } as unknown as KeyboardEvent;
       listeners.get('keydown')?.(editableEvent);
-      expect(goBack).toHaveBeenCalledTimes(3);
+      expect(goForward).toHaveBeenCalledTimes(2);
 
-      // 5. Mouse side back button (button === 3)
+      // 5. Mouse side back (button === 3) and forward (button === 4) buttons
       const mouseBackEvent = {
         button: 3,
         preventDefault: vi.fn(),
@@ -95,6 +121,14 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
       expect(goBack).toHaveBeenCalledTimes(4);
       expect(mouseBackEvent.preventDefault).toHaveBeenCalledOnce();
 
+      const mouseForwardEvent = {
+        button: 4,
+        preventDefault: vi.fn(),
+      } as unknown as MouseEvent;
+      listeners.get('mouseup')?.(mouseForwardEvent);
+      expect(goForward).toHaveBeenCalledTimes(3);
+      expect(mouseForwardEvent.preventDefault).toHaveBeenCalledOnce();
+
       // 6. Regular left click (button === 0) ignored
       const leftClickEvent = {
         button: 0,
@@ -102,6 +136,7 @@ describe('useNavigationControls / setupNavigationControlListeners', () => {
       } as unknown as MouseEvent;
       listeners.get('mouseup')?.(leftClickEvent);
       expect(goBack).toHaveBeenCalledTimes(4);
+      expect(goForward).toHaveBeenCalledTimes(3);
       expect(leftClickEvent.preventDefault).not.toHaveBeenCalled();
 
       // 7. Cleanup detaches listeners
