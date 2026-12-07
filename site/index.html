@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Scholarium — Active Study Book Reader</title>
+    <meta
+      name="description"
+      content="Scholarium is an open-source, offline-first, cross-platform EPUB and PDF book reader built for dense reading, philosophy, and active study."
+    />
+    <link rel="icon" type="image/png" href="./assets/icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="./">
+          <img src="./assets/icon.png" alt="Scholarium icon" />
+          <span>Scholarium</span>
+        </a>
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="./" aria-current="page">Home</a>
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="./terms.html">Terms of Service</a>
+          <a
+            href="https://github.com/lucaslive974/scholarium"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <section class="hero">
+          <div>
+            <span class="badge">Open Source · MIT License · Offline-First</span>
+          </div>
+          <h1>Active study reader for dense books, philosophy, and deep notes.</h1>
+          <p>
+            Scholarium is a free, open-source EPUB and PDF reader for Desktop (Linux, Windows,
+            macOS) and Mobile (Android, iOS). Built with a native Rust core and Tauri v2, your
+            library and annotations stay on your device under your control.
+          </p>
+          <div class="actions">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/lucaslive974/scholarium"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              View Source on GitHub
+            </a>
+            <a class="btn btn-outline" href="./privacy.html">Privacy Policy</a>
+            <a class="btn btn-outline" href="./terms.html">Terms of Service</a>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Key Capabilities</h2>
+          <div class="grid">
+            <article class="card">
+              <h3>EPUB &amp; PDF Reading</h3>
+              <p>
+                Continuous 60fps reading with sliding-window pagination, sub-page scroll
+                restoration, customizable typography, and Light/Dark warm themes.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Polymorphic Highlights &amp; Notes</h3>
+              <p>
+                Multi-color highlights anchored via CFI (EPUB) and normalized coordinates (PDF),
+                paired with assisted Markdown notes and centralized annotation views.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Offline-First &amp; Cloudless Sync</h3>
+              <p>
+                All books and notes live locally in SQLite. Optional Google Drive sync uses only
+                your hidden <code>appDataFolder</code>—no Scholarium servers required.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Optional Integrations</h3>
+              <p>
+                Opt-in Discord Rich Presence over local IPC to share reading progress, plus local
+                backup/export workflows with full data portability.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section class="section">
+          <h2>Transparency &amp; Data Privacy</h2>
+          <div class="callout">
+            <strong>No servers. No tracking. No telemetry.</strong> Scholarium is a Bring Your Own
+            Cloud (BYOC) desktop and mobile application. Optional integrations such as Google Drive
+            sync (<code>drive.appdata</code>) and Discord Rich Presence connect directly from your
+            device to those services only when you enable them. Read our full
+            <a href="./privacy.html">Privacy Policy</a> and
+            <a href="./terms.html">Terms of Service</a> for complete details.
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span>&copy; 2026 Lucas Ribeiro · Scholarium (MIT License)</span>
+        <div class="footer-links">
+          <a href="./privacy.html">Privacy Policy</a>
+          <a href="./terms.html">Terms of Service</a>
+          <a
+            href="https://github.com/lucaslive974/scholarium"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Source Code
+          </a>
+          <a href="mailto:lucasribeirolima974@gmail.com">Contact</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
