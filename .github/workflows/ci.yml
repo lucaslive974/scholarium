@@ -1,0 +1,135 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-quality:
+    name: Frontend Format, Lint & Typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check formatting & lint (Biome + Tailwind)
+        run: npm run lint:frontend
+
+      - name: Typecheck (TypeScript)
+        run: npm run typecheck:frontend
+
+  frontend-test:
+    name: Frontend Tests & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Vitest with coverage (>= 80%)
+        run: npm run test:frontend
+
+  backend-quality:
+    name: Backend Format, Lint & Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri/crates/scholarium-core -> target
+
+      - name: Check formatting & lint (rustfmt + clippy)
+        run: npm run lint:backend
+
+      - name: Typecheck (cargo check)
+        run: npm run typecheck:backend
+
+  backend-test:
+    name: Backend Tests & Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri/crates/scholarium-core -> target
+
+      - name: Run Rust tests with llvm-cov (>= 80%)
+        run: npm run test:backend
+
+  all-checks:
+    name: All Checks
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - frontend-quality
+      - frontend-test
+      - backend-quality
+      - backend-test
+    steps:
+      - name: Verify all required jobs succeeded
+        run: |
+          if [ "${{ needs.frontend-quality.result }}" != "success" ] || \
+             [ "${{ needs.frontend-test.result }}" != "success" ] || \
+             [ "${{ needs.backend-quality.result }}" != "success" ] || \
+             [ "${{ needs.backend-test.result }}" != "success" ]; then
+            echo "One or more CI checks failed:"
+            echo "  frontend-quality: ${{ needs.frontend-quality.result }}"
+            echo "  frontend-test:    ${{ needs.frontend-test.result }}"
+            echo "  backend-quality:  ${{ needs.backend-quality.result }}"
+            echo "  backend-test:     ${{ needs.backend-test.result }}"
+            exit 1
+          fi
+          echo "All CI checks passed!"
